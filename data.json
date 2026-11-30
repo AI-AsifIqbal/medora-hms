@@ -1,0 +1,26 @@
+{
+    "admin": {
+        "name": "Medora Admin",
+        "email": "admin@medora.com",
+        "password": "admin2004",
+        "role": "ADMIN"
+    },
+    "patient": {
+        "name": "Asif Iqbal",
+        "email": "asif@gmail.com",
+        "password": "Asif_2004",
+        "role": "PATIENT"
+    },
+    "doctor": {
+        "name": "Dr. Asif Iqbal",
+        "email": "doctor@medora.com",
+        "password": "doctor2004",
+        "role": "DOCTOR"
+    },
+    "receptionist": {
+        "name": "Priya Das",
+        "email": "receptionist@medora.com",
+        "password": "priya123",
+        "role": "RECEPTIONIST"
+    }
+}
