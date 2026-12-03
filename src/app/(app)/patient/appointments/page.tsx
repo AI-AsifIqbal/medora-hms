@@ -1,5 +1,9 @@
+import CancelAppointmentButton from "@/components/patient/CancelAppointmentButton";
+import RescheduleRequestForm from "@/components/patient/RescheduleRequestForm";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+
 import {
     Card,
     CardContent,
@@ -7,6 +11,7 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card";
+
 import { Input } from "@/components/ui/input";
 
 import { getCurrentUser } from "@/lib/current-user";
@@ -192,7 +197,8 @@ export default async function PatientAppointmentsPage({
                     </CardTitle>
 
                     <CardDescription>
-                        Search by doctor or department and narrow results by date.
+                        Search by doctor or department and narrow
+                        results by date.
                     </CardDescription>
                 </CardHeader>
 
@@ -201,18 +207,23 @@ export default async function PatientAppointmentsPage({
                     <div className="flex flex-wrap gap-2">
                         {STATUSES.map((item) => {
                             const selected =
-                                item === "ALL" ? !status : status === item;
+                                item === "ALL"
+                                    ? !status
+                                    : status === item;
 
                             const href = buildQuery({
                                 ...filterValues,
-                                status: item === "ALL" ? "" : item,
+                                status:
+                                    item === "ALL" ? "" : item,
                             });
 
                             return (
                                 <Link
                                     key={item}
                                     href={href}
-                                    aria-current={selected ? "page" : undefined}
+                                    aria-current={
+                                        selected ? "page" : undefined
+                                    }
                                     className={`inline-flex h-8 items-center justify-center rounded-md border px-3 text-sm font-medium transition-colors ${selected
                                             ? "border-primary bg-primary text-primary-foreground"
                                             : "border-input bg-background hover:bg-accent hover:text-accent-foreground"
@@ -311,37 +322,48 @@ export default async function PatientAppointmentsPage({
                 <div className="space-y-4">
                     {result.appointments.map((appointment) => (
                         <Card key={appointment.id}>
-                            <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
-                                <div className="min-w-0 space-y-2">
+                            <CardContent className="flex flex-col gap-5 pt-6 sm:flex-row sm:items-start sm:justify-between">
+                                <div className="min-w-0 flex-1 space-y-3">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <h3 className="font-semibold">
-                                            Dr. {appointment.doctorName}
+                                        <h3 className="text-base font-semibold">
+                                            {appointment.doctorName}
                                         </h3>
 
                                         <Badge
-                                            variant={getStatusVariant(appointment.status)}
+                                            variant={getStatusVariant(
+                                                appointment.status
+                                            )}
                                         >
-                                            {formatStatus(appointment.status)}
+                                            {formatStatus(
+                                                appointment.status
+                                            )}
                                         </Badge>
                                     </div>
 
                                     <p className="text-sm text-muted-foreground">
-                                        {appointment.specialization || "Specialist"}
+                                        {appointment.specialization ||
+                                            "Specialist"}
                                         {" · "}
                                         {appointment.departmentName}
                                     </p>
 
-                                    <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground">
+                                    <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
                                         <span className="flex items-center gap-1.5">
                                             <CalendarDays className="size-4" />
-                                            {formatDate(appointment.startAt)}
+                                            {formatDate(
+                                                appointment.startAt
+                                            )}
                                         </span>
 
                                         <span className="flex items-center gap-1.5">
                                             <Clock className="size-4" />
-                                            {formatTime(appointment.startAt)}
+                                            {formatTime(
+                                                appointment.startAt
+                                            )}
                                             {" – "}
-                                            {formatTime(appointment.endAt)}
+                                            {formatTime(
+                                                appointment.endAt
+                                            )}
                                         </span>
                                     </div>
 
@@ -350,11 +372,88 @@ export default async function PatientAppointmentsPage({
                                             <span className="text-muted-foreground">
                                                 Reason:{" "}
                                             </span>
-
                                             {appointment.reason}
                                         </p>
                                     )}
+
+                                    {/* Rescheduling Request Details */}
+                                    {appointment.status ===
+                                        "RESCHEDULE_REQUESTED" &&
+                                        appointment.requestedStartAt && (
+                                            <div className="space-y-2 rounded-lg border border-border bg-muted/40 p-4">
+                                                <p className="text-sm font-semibold">
+                                                    Rescheduling Request
+                                                </p>
+
+                                                <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                                                    <span>
+                                                        <span className="text-muted-foreground">
+                                                            Requested date:{" "}
+                                                        </span>
+                                                        {formatDate(
+                                                            appointment.requestedStartAt
+                                                        )}
+                                                    </span>
+
+                                                    <span>
+                                                        <span className="text-muted-foreground">
+                                                            Requested time:{" "}
+                                                        </span>
+                                                        {appointment.requestedEndAt
+                                                            ? `${formatTime(
+                                                                appointment.requestedStartAt
+                                                            )} – ${formatTime(
+                                                                appointment.requestedEndAt
+                                                            )}`
+                                                            : formatTime(
+                                                                appointment.requestedStartAt
+                                                            )}
+                                                    </span>
+                                                </div>
+
+                                                {appointment.rescheduleReason && (
+                                                    <p className="text-sm">
+                                                        <span className="text-muted-foreground">
+                                                            Reason:{" "}
+                                                        </span>
+                                                        {appointment.rescheduleReason}
+                                                    </p>
+                                                )}
+
+                                                <p className="text-xs text-muted-foreground">
+                                                    Your original appointment
+                                                    remains unchanged while
+                                                    this request is awaiting
+                                                    review.
+                                                </p>
+                                            </div>
+                                        )}
                                 </div>
+
+                                {/* Appointment Actions */}
+                                {["PENDING", "CONFIRMED"].includes(
+                                    appointment.status
+                                ) &&
+                                    appointment.isUpcoming && (
+                                        <div className="w-full space-y-3 border-t pt-4 sm:w-auto sm:border-t-0 sm:pt-0">
+                                            {appointment.doctorId && (
+                                                <RescheduleRequestForm
+                                                    appointmentId={
+                                                        appointment.id
+                                                    }
+                                                    doctorId={
+                                                        appointment.doctorId
+                                                    }
+                                                />
+                                            )}
+
+                                            <CancelAppointmentButton
+                                                appointmentId={
+                                                    appointment.id
+                                                }
+                                            />
+                                        </div>
+                                    )}
                             </CardContent>
                         </Card>
                     ))}
@@ -365,7 +464,8 @@ export default async function PatientAppointmentsPage({
             {result.totalPages > 1 && (
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-sm text-muted-foreground">
-                        Page {result.currentPage} of {result.totalPages}
+                        Page {result.currentPage} of{" "}
+                        {result.totalPages}
                     </p>
 
                     <div className="flex gap-2">

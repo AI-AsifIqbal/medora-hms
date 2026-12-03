@@ -8,6 +8,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Textarea } from "../ui/textarea";
 
 type DepartmentOption = {
     id: string;
@@ -83,13 +86,21 @@ function formatTime(time: string) {
 }
 
 export default function BookAppointmentForm({ departments, doctors }: BookAppointmentFormProps) {
+    const router = useRouter();
+
     const [departmentId, setDepartmentId] = useState("");
     const [doctorId, setDoctorId] = useState("");
     const [appointmentDate, setAppointmentDate] = useState("");
-    const [slots, setSlots] = useState<AvailableSlot[]>([]);
+
     const [selectedSlot, setSelectedSlot] = useState<AvailableSlot | null>(null);
-    const [loadingSlots, setLoadingSlots] = useState(false);
-    const [slotError, setSlotError] = useState("");
+    const [availability, setAvailability] = useState<{
+        key: string;
+        slots: AvailableSlot[];
+        error: string;
+    } | null>(null);
+
+    const [reason, setReason] = useState("");
+    const [isBooking, setIsBooking] = useState(false);
 
     const filteredDoctors = useMemo(
         () => doctors.filter(
@@ -123,59 +134,112 @@ export default function BookAppointmentForm({ departments, doctors }: BookAppoin
         );
     }, [selectedDoctor, appointmentDate]);
 
+    const availabilityKey = selectedDoctor && appointmentDate && selectedSchedule ? `${selectedDoctor.id}:${appointmentDate}` : "";
+    const availabilityMatches = availability?.key === availabilityKey;
+    const slots = availabilityMatches ? availability.slots : [];
+    const loadingSlots = Boolean(availabilityKey) && !availabilityMatches;
+    const slotError = availabilityMatches ? availability.error : "";
+
+    async function handleBooking() {
+        if (!selectedDoctor || !selectedSlot) {
+            toast.error("Please select a doctor and appointment time.");
+            return;
+        }
+
+        if (!reason.trim()) {
+            toast.error("Please enter the reason for your appointment.");
+            return;
+        }
+
+        try {
+            setIsBooking(true);
+
+            const response = await fetch("/api/appointments/book", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    doctorId: selectedDoctor.id,
+                    startAt: selectedSlot.startAt,
+                    reason: reason.trim()
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || "Unable to book appointment.");
+            }
+
+            toast.success("Appointment request submitted successfully. Awaiting confirmation.");
+
+            router.push("/patient/appointments");
+            router.refresh();
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Unable to book appointment.");
+        } finally {
+            setIsBooking(false);
+        }
+    }
+
 
     useEffect(() => {
-        if (!selectedDoctor || !appointmentDate || !selectedSchedule) {
+        if (!availabilityKey || !selectedDoctor || !appointmentDate || !selectedSchedule) {
             return;
         }
 
         const controller = new AbortController();
+        const requestKey = availabilityKey;
 
         async function loadAvailableSlots() {
             try {
-                setLoadingSlots(true);
-                setSlotError("");
-
                 const params = new URLSearchParams({
                     doctorId: selectedDoctor!.id,
                     date: appointmentDate,
                 });
 
-                const response = await fetch(`/api/appointments/availability?${params.toString()}`, {
-                    method: "GET",
-                    signal: controller.signal,
-                    cache: "no-store",
-                });
+                const response = await fetch(
+                    `/api/appointments/availability?${params.toString()}`,
+                    {
+                        method: "GET",
+                        signal: controller.signal,
+                        cache: "no-store",
+                    }
+                );
 
                 const data = await response.json();
 
-                if (!response.ok) {
-                    throw new Error(data.message || "Unable to load available slots.");
-                }
+                if (controller.signal.aborted) return;
 
-                if (!controller.signal.aborted) {
-                    setSlots(data.slots || []);
-                    setSelectedSlot(null);
-                    setSlotError(data.slots?.length ? "" : data.message);
-                }
-            } catch (error) {
-                if (error instanceof Error && error.name === "AbortError") {
+                if (!response.ok) {
+                    setAvailability({
+                        key: requestKey,
+                        slots: [],
+                        error: data.message || "Unable to load available slots.",
+                    });
                     return;
                 }
 
-                setSlotError(error instanceof Error ? error.message : "Unable to load available slots."
-                );
-            } finally {
-                if (!controller.signal.aborted) {
-                    setLoadingSlots(false);
-                }
+                setAvailability({
+                    key: requestKey,
+                    slots: data.slots || [],
+                    error: data.slots?.length ? "" : data.message || "No available slots for this date.",
+                });
+            } catch (error) {
+                if (controller.signal.aborted) return;
+
+                setAvailability({
+                    key: requestKey,
+                    slots: [],
+                    error: error instanceof Error ? error.message : "Unable to load available slots.",
+                });
             }
         }
 
-        loadAvailableSlots();
+        void loadAvailableSlots();
 
         return () => controller.abort();
-    }, [selectedDoctor, appointmentDate, selectedSchedule]);
+    }, [availabilityKey, selectedDoctor, appointmentDate, selectedSchedule]);
+
 
 
     const today = getTodayInIndia();
@@ -200,9 +264,11 @@ export default function BookAppointmentForm({ departments, doctors }: BookAppoin
                         <Select
                             value={departmentId}
                             onValueChange={(value) => {
-                                setDepartmentId(value);
+                                setDepartmentId(value ?? "");
                                 setDoctorId("");
                                 setAppointmentDate("");
+                                setSelectedSlot(null);
+                                setAvailability(null);
                             }}
                         >
                             <SelectTrigger className="w-full">
@@ -236,8 +302,10 @@ export default function BookAppointmentForm({ departments, doctors }: BookAppoin
                         <Select
                             value={doctorId}
                             onValueChange={(value) => {
-                                setDoctorId(value);
+                                setDoctorId(value ?? "");
                                 setAppointmentDate("");
+                                setSelectedSlot(null);
+                                setAvailability(null);
                             }}
                             disabled={!departmentId || filteredDoctors.length === 0}
                         >
@@ -385,9 +453,11 @@ export default function BookAppointmentForm({ departments, doctors }: BookAppoin
                                 type="date"
                                 min={today}
                                 value={appointmentDate}
-                                onChange={(event) =>
-                                    setAppointmentDate(event.target.value)
-                                }
+                                onChange={(event) => {
+                                    setAppointmentDate(event.target.value);
+                                    setSelectedSlot(null);
+                                    setAvailability(null);
+                                }}
                                 disabled={!selectedDoctor}
                                 className="pl-10"
                             />
@@ -470,12 +540,38 @@ export default function BookAppointmentForm({ departments, doctors }: BookAppoin
                             </span>
                         </div>
                     )}
+
+                    <div>
+                        <h3 className="text-lg font-semibold">
+                            Reason for Appointment
+                        </h3>
+                        <p className="text-sm text-muted-foreground">
+                            Briefly describe why you want to consult the doctor.
+                        </p>
+                    </div>
+
+                    <Textarea
+                        placeholder="Describe your symptoms or reason for consultation..."
+                        value={reason}
+                        onChange={(event) => setReason(event.target.value)}
+                        maxLength={1000}
+                        rows={4}
+                    />
+
+                    <Button
+                        type="button"
+                        className="w-full"
+                        onClick={handleBooking}
+                        disabled={isBooking || !selectedDoctor || !selectedSlot || !reason.trim()}
+                    >
+                        {isBooking ? "Booking Appointment..." : "Book Appointment"}
+                    </Button>
                 </CardContent>
             </Card>
 
             <p className="text-sm text-muted-foreground">
-                Time-slot selection and appointment confirmation will be
-                available in the next booking steps.
+                Your appointment request will be submitted for confirmation.
+                You can track its status from your appointments page.
             </p>
         </div>
     )

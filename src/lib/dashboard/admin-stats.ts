@@ -27,15 +27,6 @@ export interface AdminDashboardStats {
     recentAppointments: RecentAppointment[]
 }
 
-const appointmentStatuses: AppointmentStatus[] = [
-    "PENDING",
-    "CONFIRMED",
-    "REJECTED",
-    "RESCHEDULE_REQUESTED",
-    "CANCELLED",
-    "COMPLETED"
-]
-
 export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
     await connectDB()
 

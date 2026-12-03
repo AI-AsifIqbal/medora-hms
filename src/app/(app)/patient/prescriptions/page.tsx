@@ -3,10 +3,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { getCurrentUser } from "@/lib/current-user";
 import { getPatientPrescriptions } from "@/lib/dashboard/patient-prescriptions";
-import type { Medicine } from "@/models/Prescription";
 import { CalendarDays, ClipboardList, Clock3, FileText, Info, Pill, Stethoscope } from "lucide-react";
 import { redirect } from "next/navigation";
-import { Key } from "react";
 
 
 function formatDate(date: string | null) {
@@ -217,75 +215,73 @@ export default async function PatientPrescriptionsPage() {
                                         </h3>
 
                                         <div className="space-y-3">
-                                            {prescription.medicines.map(
-                                                (medicine: Medicine, index: any) => (
-                                                    <div
-                                                        key={index}
-                                                        className="rounded-lg border p-4"
-                                                    >
-                                                        <div className="mb-3 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                                                            <h4 className="font-semibold">
-                                                                {index + 1}.{" "}
-                                                                {medicine.name}
-                                                            </h4>
+                                            {prescription.medicines.map((medicine, index) => (
+                                                <div
+                                                    key={index}
+                                                    className="rounded-lg border p-4"
+                                                >
+                                                    <div className="mb-3 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                                                        <h4 className="font-semibold">
+                                                            {index + 1}.{" "}
+                                                            {medicine.name}
+                                                        </h4>
 
-                                                            <Badge variant="outline">
-                                                                {medicine.dosage}
-                                                            </Badge>
-                                                        </div>
-
-                                                        <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                                                            <div>
-                                                                <p className="text-muted-foreground">
-                                                                    Frequency
-                                                                </p>
-
-                                                                <p className="font-medium">
-                                                                    {medicine.frequency}
-                                                                </p>
-                                                            </div>
-
-                                                            <div>
-                                                                <p className="text-muted-foreground">
-                                                                    Duration
-                                                                </p>
-
-                                                                <p className="font-medium">
-                                                                    {medicine.duration}
-                                                                </p>
-                                                            </div>
-
-                                                            <div>
-                                                                <p className="text-muted-foreground">
-                                                                    Dosage
-                                                                </p>
-
-                                                                <p className="font-medium">
-                                                                    {medicine.dosage}
-                                                                </p>
-                                                            </div>
-                                                        </div>
-
-                                                        {medicine.instructions && (
-                                                            <>
-                                                                <Separator className="my-3" />
-
-                                                                <div className="flex gap-2 text-sm">
-                                                                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-
-                                                                    <p>
-                                                                        <span className="font-medium">
-                                                                            Instructions:{" "}
-                                                                        </span>
-
-                                                                        {medicine.instructions}
-                                                                    </p>
-                                                                </div>
-                                                            </>
-                                                        )}
+                                                        <Badge variant="outline">
+                                                            {medicine.dosage}
+                                                        </Badge>
                                                     </div>
-                                                )
-                                            )}
+
+                                                    <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                                                        <div>
+                                                            <p className="text-muted-foreground">
+                                                                Frequency
+                                                            </p>
+
+                                                            <p className="font-medium">
+                                                                {medicine.frequency}
+                                                            </p>
+                                                        </div>
+
+                                                        <div>
+                                                            <p className="text-muted-foreground">
+                                                                Duration
+                                                            </p>
+
+                                                            <p className="font-medium">
+                                                                {medicine.duration}
+                                                            </p>
+                                                        </div>
+
+                                                        <div>
+                                                            <p className="text-muted-foreground">
+                                                                Dosage
+                                                            </p>
+
+                                                            <p className="font-medium">
+                                                                {medicine.dosage}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+
+                                                    {medicine.instructions && (
+                                                        <>
+                                                            <Separator className="my-3" />
+
+                                                            <div className="flex gap-2 text-sm">
+                                                                <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+
+                                                                <p>
+                                                                    <span className="font-medium">
+                                                                        Instructions:{" "}
+                                                                    </span>
+
+                                                                    {medicine.instructions}
+                                                                </p>
+                                                            </div>
+                                                        </>
+                                                    )}
+                                                </div>
+                                            ))}
                                         </div>
                                     </div>
 

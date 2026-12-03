@@ -32,6 +32,37 @@ const appointmentPopulate = [
     },
 ];
 
+interface PopulatedDoctor {
+    specialization?: string;
+    user?: {
+        name?: string;
+    } | null;
+}
+
+interface PopulatedDepartment {
+    name?: string;
+}
+
+interface DashboardAppointment {
+    _id: { toString(): string };
+    doctor?: PopulatedDoctor | null;
+    department?: PopulatedDepartment | null;
+    startAt: Date;
+    endAt: Date;
+    status: string;
+}
+
+interface DashboardMedicalRecord {
+    _id: { toString(): string };
+    diagnosis: string;
+    doctor?: {
+        user?: {
+            name?: string;
+        } | null;
+    } | null;
+    createdAt: Date;
+}
+
 export async function getPatientDashboardStats(userId: string) {
     await connectDB();
 
@@ -113,7 +144,6 @@ export async function getPatientDashboardStats(userId: string) {
             })
             .lean(),
 
-        // Find the nearest future appointment.
         AppointmentModel.findOne({
             patient: patientId,
             startAt: { $gte: now },
@@ -124,6 +154,15 @@ export async function getPatientDashboardStats(userId: string) {
             .lean(),
     ]);
 
+    const populatedAppointments =
+        appointments as unknown as DashboardAppointment[];
+
+    const populatedMedicalRecords =
+        medicalRecords as unknown as DashboardMedicalRecord[];
+
+    const populatedNextAppointment =
+        nextAppointment as unknown as DashboardAppointment | null;
+
     return {
         hasProfile: true,
         totalAppointments,
@@ -132,22 +171,26 @@ export async function getPatientDashboardStats(userId: string) {
         pendingAppointments,
         totalPrescriptions,
 
-        nextAppointment: nextAppointment
+        nextAppointment: populatedNextAppointment
             ? {
-                id: nextAppointment._id.toString(),
+                id: populatedNextAppointment._id.toString(),
                 doctorName:
-                    (nextAppointment as any).doctor?.user?.name ?? "Doctor",
+                    populatedNextAppointment.doctor?.user?.name ?? "Doctor",
                 specialization:
-                    (nextAppointment as any).doctor?.specialization ?? "",
+                    populatedNextAppointment.doctor?.specialization ?? "",
                 departmentName:
-                    (nextAppointment as any).department?.name ?? "N/A",
-                startAt: new Date(nextAppointment.startAt).toISOString(),
-                endAt: new Date(nextAppointment.endAt).toISOString(),
-                status: nextAppointment.status,
+                    populatedNextAppointment.department?.name ?? "N/A",
+                startAt: new Date(
+                    populatedNextAppointment.startAt
+                ).toISOString(),
+                endAt: new Date(
+                    populatedNextAppointment.endAt
+                ).toISOString(),
+                status: populatedNextAppointment.status,
             }
             : null,
 
-        recentAppointments: appointments.map((appointment: any) => ({
+        recentAppointments: populatedAppointments.map((appointment) => ({
             id: appointment._id.toString(),
             doctorName: appointment.doctor?.user?.name ?? "Doctor",
             specialization: appointment.doctor?.specialization ?? "",
@@ -156,7 +199,7 @@ export async function getPatientDashboardStats(userId: string) {
             status: appointment.status,
         })),
 
-        recentMedicalRecords: medicalRecords.map((record: any) => ({
+        recentMedicalRecords: populatedMedicalRecords.map((record) => ({
             id: record._id.toString(),
             diagnosis: record.diagnosis,
             doctorName: record.doctor?.user?.name ?? "Doctor",

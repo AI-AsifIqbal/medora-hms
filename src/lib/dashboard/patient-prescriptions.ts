@@ -7,16 +7,40 @@ import UserModel from "@/models/User";
 import DoctorModel from "@/models/Doctor";
 import MedicalRecordModel from "@/models/MedicalRecord";
 
-export async function getPatientPrescriptions(userId: string) {
-    await connectDB()
+interface PatientPrescriptionRecord {
+    _id: { toString(): string };
+    doctor?: {
+        user?: {
+            name?: string;
+        } | null;
+    } | null;
+    medicalRecord?: {
+        diagnosis?: string;
+    } | null;
+    medicines?: {
+        name: string;
+        dosage: string;
+        frequency: string;
+        duration: string;
+        instructions?: string;
+    }[];
+    advice?: string;
+    validUntil?: Date | null;
+    createdAt?: Date | null;
+}
 
-    const patient = await PatientModel.findOne({ user: userId }).select("_id").lean()
+export async function getPatientPrescriptions(userId: string) {
+    await connectDB();
+
+    const patient = await PatientModel.findOne({ user: userId })
+        .select("_id")
+        .lean();
 
     if (!patient) {
         return {
             hasProfile: false,
-            prescriptions: []
-        }
+            prescriptions: [],
+        };
     }
 
     const prescriptions = await PrescriptionModel
@@ -28,37 +52,52 @@ export async function getPatientPrescriptions(userId: string) {
             populate: {
                 path: "user",
                 select: "name",
-                model: UserModel
+                model: UserModel,
             },
-            model: DoctorModel
+            model: DoctorModel,
         })
         .populate({
             path: "medicalRecord",
             select: "diagnosis",
-            model: MedicalRecordModel
+            model: MedicalRecordModel,
         })
-        .lean()
+        .lean();
 
-    const formattedPrescriptions = prescriptions.map((prescription: any) => ({
-        id: prescription._id.toString(),
-        doctorName: prescription.doctor?.user?.name || "Unknown Doctor",
-        diagnosis: prescription.medicalRecord?.diagnosis || "Not specified",
+    const prescriptionRecords =
+        prescriptions as unknown as PatientPrescriptionRecord[];
 
-        medicines: (prescription.medicines || []).map((medicine: any) => ({
-            name: medicine.name,
-            dosage: medicine.dosage,
-            frequency: medicine.frequency,
-            duration: medicine.duration,
-            instructions: medicine.instructions || ""
-        })),
+    const formattedPrescriptions = prescriptionRecords.map(
+        (prescription) => ({
+            id: prescription._id.toString(),
 
-        advice: prescription.advice || "",
-        validUntil: prescription.validUntil ? new Date(prescription.validUntil).toISOString() : null,
-        createdAt: prescription.createdAt ? new Date(prescription.createdAt).toISOString() : null
-    }))
+            doctorName:
+                prescription.doctor?.user?.name || "Unknown Doctor",
+
+            diagnosis:
+                prescription.medicalRecord?.diagnosis || "Not specified",
+
+            medicines: (prescription.medicines ?? []).map((medicine) => ({
+                name: medicine.name,
+                dosage: medicine.dosage,
+                frequency: medicine.frequency,
+                duration: medicine.duration,
+                instructions: medicine.instructions || "",
+            })),
+
+            advice: prescription.advice || "",
+
+            validUntil: prescription.validUntil
+                ? new Date(prescription.validUntil).toISOString()
+                : null,
+
+            createdAt: prescription.createdAt
+                ? new Date(prescription.createdAt).toISOString()
+                : null,
+        })
+    );
 
     return {
         hasProfile: true,
-        prescriptions: formattedPrescriptions
-    }
+        prescriptions: formattedPrescriptions,
+    };
 }

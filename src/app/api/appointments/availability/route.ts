@@ -1,13 +1,13 @@
 import { getCurrentUser } from "@/lib/current-user";
 import connectDB from "@/lib/mongodb";
-import AppointmentModel from "@/models/Appointment";
+import AppointmentModel, { type Appointment, type AppointmentStatus } from "@/models/Appointment";
 import DepartmentModel from "@/models/Department";
 import DoctorModel from "@/models/Doctor";
 import UserModel from "@/models/User";
 import mongoose from "mongoose";
 import { NextRequest } from "next/server";
 
-const BLOCKING_STATUSES = [
+const BLOCKING_STATUSES: AppointmentStatus[] = [
     "PENDING",
     "CONFIRMED",
     "RESCHEDULE_REQUESTED"
@@ -142,8 +142,10 @@ export async function GET(request: NextRequest) {
             doctor: doctor._id,
             status: { $in: BLOCKING_STATUSES },
             startAt: { $lt: workingEnd },
-            endAt: { $gt: workingStart }
-        }).select("startAt endAt").lean()
+            endAt: { $gt: workingStart },
+        })
+            .select("startAt endAt")
+            .lean<Array<Pick<Appointment, "startAt" | "endAt">>>();
 
         const now = new Date()
         const slots = []

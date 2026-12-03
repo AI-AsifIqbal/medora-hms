@@ -19,6 +19,9 @@ export interface Appointment {
     notes: string;
     createdAt?: Date;
     updatedAt?: Date;
+    requestedStartAt?: Date;
+    requestedEndAt?: Date;
+    rescheduleReason?: string;
 }
 
 const AppointmentSchema = new Schema<Appointment>({
@@ -60,6 +63,20 @@ const AppointmentSchema = new Schema<Appointment>({
         type: String,
         default: "",
         trim: true
+    },
+    requestedStartAt: {
+        type: Date,
+        default: null
+    },
+    requestedEndAt: {
+        type: Date,
+        default: null
+    },
+    rescheduleReason: {
+        type: String,
+        trim: true,
+        maxlength: 500,
+        default: null
     }
 }, { timestamps: true });
 
